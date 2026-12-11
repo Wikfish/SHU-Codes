@@ -1,0 +1,362 @@
+实验四 文件操作与管理
+============================================================
+来源：操作系统2实验指导书.pdf（PDF 第 26–33 页）
+指导教师：何冰　上海大学计算机工程与科学学院　版本 202511
+============================================================
+
+【PDF 第 26 页】
+实验四文件操作与管理
+4.1实验基本信息
+4.1.1实验目的
+深入理解文件管理系统的核心工作原理，包括文件的逻辑结构与物理结构、目录管理机制、文件存取控制
+等关键概念。
+掌握文件管理系统的基本功能设计方法，能够独立完成文件创建、删除、打开、关闭、读写等核心操作的
+编码实现。
+熟悉文件存储空间的管理策略，重点掌握空闲块链法或位示图法的应用，实现对磁盘存储空间的高效分配
+与回收。
+培养基于操作系统原理进行系统级开发的能力，提升问题分析与调试能力，强化模块化编程思维。
+4.1.2实验环境
+硬件：CPU酷睿i5及以上，内存4GB及以上，硬盘剩余空间10GB及以上。
+软件：操作系统Windows 10/11或Ubuntu 20.04及以上；编程工具Visual Studio 2019及以上、Code::Blocks
+或GCC编译器；调试工具GDB（Linux）或Visual Studio调试器（Windows）。
+4.2实验原理概述
+4.2.1文件管理系统核心概念
+文件管理系统（File Management System,FMS）是操作系统用于管理和控制文件与目录的核心子系统，负责
+实现文件的创建、存储、访问、共享、保护和删除等一系列操作，为用户提供便捷的文件操作接口，同时高效管
+理磁盘等存储设备的存储空间。
+4.2.2关键技术原理
+1.文件的逻辑结构与物理结构
+逻辑结构：采用流式结构，文件视为字符序列，简化用户操作。
+物理结构：支持顺序结构和链接结构两种常见形式。顺序结构将文件连续存储在磁盘块中，存取速度
+快但不利于动态增长；链接结构通过指针将分散的磁盘块串联，支持动态增长但存取效率较低。
+2.目录管理
+采用单级目录或多级目录结构（本次实验建议先实现单级目录，进阶可尝试多级目录）。目录项包含文件
+名、文件物理地址、文件大小、创建时间、存取权限等属性，用于实现文件的按名查找。
+3.存储空间管理
+空闲块链法：将所有空闲磁盘块通过指针链接形成链表，分配时从链表头取块，回收时将块插入链表，
+实现简单但遍历效率较低。
+位示图法：用一串二进制位表示磁盘块的空闲状态，1表示占用，0表示空闲。分配时查找为0的位
+并置1，回收时将对应位置0，查找效率高但需额外存储位示图。
+4.文件操作流程
+文件操作需遵循“打开-操作-关闭”的基本流程。打开文件时，系统查找目录获取文件属性并将其放入内存
+打开文件表；操作文件时直接通过打开文件表定位文件，避免重复查找目录；关闭文件时释放打开文件表
+
+【PDF 第 27 页】
+4.3实验内容与步骤
+中的对应项，确保数据同步写入磁盘。
+4.3实验内容与步骤
+4.3.1实验任务
+设计并实现一个简易文件管理系统，模拟磁盘存储空间管理、目录管理及文件的核心操作，具体功能包括：
+初始化：创建模拟磁盘、初始化存储空间管理结构（如空闲块链或位示图）及目录结构。
+文件操作：支持文件创建（create）、删除（delete）、打开（open）、关闭（close）、读（read）、写（write）
+操作。
+目录操作：支持目录列表（ls），显示所有文件的基本信息。
+进阶功能（可选）：支持多级目录（cd、mkdir操作）、文件存取权限控制、文件复制（copy）等。
+4.3.2系统设计
+4.3.2.1数据结构设计
+1.模拟磁盘设计 定义磁盘块大小（如1KB）和磁盘总块数（如1024块），用数组模拟磁盘空间，每个元素代
+表一个磁盘块。示例代码（C语言）：
+代码4.1:C++参考代码
+1#defineBLOCK_SIZE 1024//磁盘块大小，单位：字节
+2#defineTOTAL_BLOCKS 1024//磁盘总块数
+3chardisk[TOTAL_BLOCKS][BLOCK_SIZE];//模拟磁盘
+2.存储空间管理结构 选择空闲块链法或位示图法实现，此处以空闲块链法为例：
+代码4.2:C++参考代码
+1//空闲块链节点结构
+2typedefstructFreeBlock {
+3intblock_num;//空闲块号
+4structFreeBlock *next;//下一个空闲块指针
+5} FreeBlock;
+6FreeBlock *free_block_head;//空闲块链头指针
+3.目录项结构
+代码4.3:C++参考代码
+1#defineMAX_FILENAME 20//最大文件名长度
+2#defineMAX_FILES 50//最大文件数
+3
+4//文件物理结构类型
+5typedefenum{
+6SEQUENTIAL,//顺序结构
+7LINKED//链接结构
+8} FileStructType;
+9
+23
+
+【PDF 第 28 页】
+4.3实验内容与步骤
+10//目录项结构
+11typedefstructDirectoryEntry {
+12charfilename[MAX_FILENAME];//文件名
+13FileStructType struct_type;//物理结构类型
+14intstart_block;//起始块号
+15intfile_size;//文件大小（字节）
+16intblock_count;//占用块数
+17intis_open;//是否打开（0：未打开，1：打开）
+18//其他属性：创建时间、权限等可自行扩展
+19} DirectoryEntry;
+20
+21DirectoryEntry directory[MAX_FILES];//单级目录数组
+22intdir_count;//当前目录中文件数量
+4.打开文件表结构
+代码4.4:C++参考代码
+1#defineMAX_OPEN_FILES 10//最大打开文件数
+2
+3//打开文件表项结构
+4typedefstructOpenFileTable {
+5charfilename[MAX_FILENAME];//文件名
+6intdir_index;//对应目录项索引
+7intcurrent_block;//当前读写块号（用于定位）
+8intcurrent_offset;//当前读写偏移（字节）
+9} OpenFileTable;
+10
+11OpenFileTable open_file_table[MAX_OPEN_FILES];//打开文件表
+12intopen_file_count;//当前打开文件数量
+4.3.2.2核心函数设计
+1.系统初始化函数（init_system）功能：初始化模拟磁盘、空闲块链、目录及打开文件表。
+代码4.5:C++参考代码
+1voidinit_system() {
+2//1.初始化磁盘（可选：清零磁盘内容）
+3memset(disk, 0, TOTAL_BLOCKS * BLOCK_SIZE);
+4
+5//2.初始化空闲块链：将所有磁盘块加入空闲链
+6free_block_head = (FreeBlock *)malloc(sizeof(FreeBlock));
+7FreeBlock *temp = free_block_head;
+8for(inti = 0; i < TOTAL_BLOCKS; i++) {
+9temp->block_num = i;
+10if(i != TOTAL_BLOCKS - 1) {
+11temp->next = (FreeBlock *)malloc(sizeof(FreeBlock));
+12temp = temp->next;
+24
+
+【PDF 第 29 页】
+4.3实验内容与步骤
+13}else{
+14temp->next = NULL;
+15}
+16}
+17
+18//3.初始化目录
+19dir_count = 0;
+20memset(directory, 0,sizeof(directory));
+21
+22//4.初始化打开文件表
+23open_file_count = 0;
+24memset(open_file_table, 0,sizeof(open_file_table));
+25
+26printf("系统初始化完成！\n");
+27}
+2.文件创建函数（create_file）功能：接收文件名和物理结构类型，检查目录是否已满、文件名是否重复，分
+配空闲块作为文件起始块，创建目录项。
+代码4.6:C参考代码
+1intcreate_file(constchar*filename, FileStructType struct_type) {
+2//1.检查目录是否已满
+3if(dir_count >= MAX_FILES) {
+4printf("错误：目录已满，无法创建新文件！\n");
+5return-1;
+6}
+7
+8//2.检查文件名是否重复
+9for(inti = 0; i < dir_count; i++) {
+10if(strcmp(directory[i].filename, filename) == 0) {
+11printf("错误：文件名\"%s\"已存在！\n", filename);
+12return-1;
+13}
+14}
+15
+16//3.从空闲块链分配一个起始块
+17if(free_block_head == NULL) {
+18printf("错误：磁盘空间不足，无法创建文件！\n");
+19return-1;
+20}
+21FreeBlock *alloc_block = free_block_head;
+22free_block_head = free_block_head->next;
+23intstart_block = alloc_block->block_num;
+24free(alloc_block);
+25
+26//4.创建目录项
+27DirectoryEntry *new_file = &directory[dir_count];
+28strcpy(new_file->filename, filename);
+25
+
+【PDF 第 30 页】
+4.3实验内容与步骤
+29new_file->struct_type = struct_type;
+30new_file->start_block = start_block;
+31new_file->file_size = 0;
+32new_file->block_count = 1;
+33new_file->is_open = 0;
+34dir_count++;
+35
+36printf("文件\"%s\"创建成功，起始块号：%d\n", filename, start_block);
+37return0;
+38}
+3.文件打开函数（open_file）功能：接收文件名，查找目录项，检查文件是否已打开，若未打开则将其加入
+打开文件表。
+代码4.7:C参考代码
+1intopen_file(constchar*filename) {
+2//1.检查打开文件表是否已满
+3if(open_file_count >= MAX_OPEN_FILES) {
+4printf("错误：打开文件数量已达上限！\n");
+5return-1;
+6}
+7
+8//2.查找目录项
+9intdir_index = -1;
+10for(inti = 0; i < dir_count; i++) {
+11if(strcmp(directory[i].filename, filename) == 0) {
+12dir_index = i;
+13break;
+14}
+15}
+16if(dir_index == -1) {
+17printf("错误：文件\"%s\"不存在！\n", filename);
+18return-1;
+19}
+20
+21//3.检查文件是否已打开
+22if(directory[dir_index].is_open) {
+23printf("错误：文件\"%s\"已被打开！\n", filename);
+24return-1;
+25}
+26
+27//4.将文件加入打开文件表
+28OpenFileTable *oft_entry = &open_file_table[open_file_count];
+29strcpy(oft_entry->filename, filename);
+30oft_entry->dir_index = dir_index;
+31oft_entry->current_block = directory[dir_index].start_block;
+32oft_entry->current_offset = 0;
+33open_file_count++;
+26
+
+【PDF 第 31 页】
+4.3实验内容与步骤
+34directory[dir_index].is_open = 1;
+35
+36printf("文件\"%s\"打开成功，打开文件表索引：%d\n", filename, open_file_count - 1);
+37returnopen_file_count - 1;//返回打开文件表索引，用于后续操作
+38}
+4.文件写函数（write_file）
+代码4.8:C参考代码
+1intwrite_file(intoft_index,constchar*content,intlen) {
+2//1.检查打开文件表索引有效性
+3if(oft_index < 0 || oft_index >= open_file_count) {
+4printf("错误：无效的打开文件表索引！\n");
+5return-1;
+6}
+7OpenFileTable *oft_entry = &open_file_table[oft_index];
+8DirectoryEntry *file = &directory[oft_entry->dir_index];
+9
+10//2.计算需要的总块数
+11inttotal_needed = (file->file_size + len + BLOCK_SIZE - 1) / BLOCK_SIZE;
+12intneed_more = total_needed - file->block_count;
+13
+14//3.分配额外需要的磁盘块（顺序结构：连续分配）
+15intlast_block = file->start_block + file->block_count - 1;
+16for(inti = 0; i < need_more; i++) {
+17//检查空闲块是否连续（顺序结构要求）
+18FreeBlock *temp = free_block_head;
+19intfind = 0;
+20while(temp != NULL) {
+21if(temp->block_num == last_block + 1) {
+22//找到连续空闲块，分配
+23last_block = temp->block_num;
+24FreeBlock *del_block = temp;
+25if(temp == free_block_head) {
+26free_block_head = free_block_head->next;
+27}else{
+28FreeBlock *prev = free_block_head;
+29while(prev->next != temp) prev = prev->next;
+30prev->next = temp->next;
+31}
+32free(del_block);
+33file->block_count++;
+34find = 1;
+35break;
+36}
+37temp = temp->next;
+38}
+39if(!find) {
+27
+
+【PDF 第 32 页】
+4.3实验内容与步骤
+40printf("错误：磁盘无连续空闲块，写入失败！\n");
+41return-1;
+42}
+43}
+44
+45//4.写入内容到磁盘
+46intwritten = 0;
+47intcurrent_block = oft_entry->current_block;
+48intcurrent_offset = oft_entry->current_offset;
+49while(written < len) {
+50//计算当前块可写入的字节数
+51intwrite_len = BLOCK_SIZE - current_offset;
+52if(write_len > len - written) write_len = len - written;
+53
+54//写入磁盘块
+55memcpy(&disk[current_block][current_offset], &content[written], write_len);
+56
+57//更新指针
+58written += write_len;
+59current_offset += write_len;
+60if(current_offset >= BLOCK_SIZE) {
+61current_block++;
+62current_offset = 0;
+63}
+64}
+65
+66//5.更新文件信息和打开文件表
+67file->file_size += len;
+68oft_entry->current_block = current_block;
+69oft_entry->current_offset = current_offset;
+70
+71printf("成功写入%d字节到文件\"%s\"，文件当前大小：%d字节\n", len, file->filename,
+,→file->file_size);
+72returnwritten;
+73}
+功能：接收打开文件表索引、写入内容及长度，根据文件物理结构将内容写入磁盘，更新文件大小和占用
+块数。（此处以顺序结构为例）
+5.其他核心函数 参考上述函数实现文件读（read_file）、关闭（close_file）、删除（delete_file）及目录列表
+（list_files）函数，需注意：
+读文件：从指定位置读取内容，更新打开文件表的当前读写位置。
+关闭文件：从打开文件表中移除对应项，设置文件的is_open为0。
+删除文件：检查文件是否已关闭，将占用的磁盘块回收至空闲块链，删除目录项。
+目录列表：遍历目录数组，输出所有文件的文件名、大小、物理结构类型等信息。
+4.3.3系统测试
+设计测试用例，按以下流程验证系统功能：
+28
+
+【PDF 第 33 页】
+4.4实验注意事项
+1.系统初始化：调用init_system()，确认初始化成功。
+2.创建文件：创建2-3个不同物理结构的文件，验证文件名重复、目录已满、磁盘空间不足等异常情况。
+3.打开文件：打开已创建的文件，验证文件不存在、已打开、打开文件表已满等异常情况。
+4.读写文件：向打开的文件写入内容，再读取内容并对比，验证读写正确性；测试写入超出单个块的情况，验
+证空间分配有效性。
+5.关闭文件：关闭已打开的文件，验证关闭后能否重新打开。
+6.删除文件：删除未打开的文件，验证删除后无法打开；测试删除已打开文件的异常处理。
+7.目录列表：执行list_files()，确认输出的文件信息与实际操作一致。
+4.4实验注意事项
+1.数据结构一致性：操作过程中需确保目录项、打开文件表、空闲块链及磁盘数据的一致性，例如分配磁盘
+块后需同步更新空闲块链和目录项的块计数。
+2.边界条件处理：重点关注磁盘空间不足、目录已满、文件已打开、读写超出文件范围等边界情况，避免出
+现数组越界、指针悬空等问题。
+3.内存泄漏防范：使用动态内存分配（如空闲块链节点）后，需在回收时及时释放内存，避免内存泄漏。
+4.调试技巧：通过打印关键变量（如空闲块号、目录项信息、打开文件表状态）辅助调试，逐步定位逻辑错
+误。
+5.模块化编程：将不同功能封装为独立函数，提高代码可读性和可维护性，便于后续功能扩展（如多级目录）。
+4.4.1实验报告要求
+1.实验概述：说明实验目的、实验环境及核心任务。
+2.系统设计：详细描述数据结构设计（磁盘、目录、空闲块管理、打开文件表）及核心函数的设计思路，可
+附流程图。
+3.代码实现：附上完整代码，关键代码段需添加注释说明。
+4.测试结果：记录测试用例、测试步骤及测试结果，包括正常功能测试和异常情况测试。
+5.问题与分析：总结实验过程中遇到的问题、解决方法及心得体会，提出系统可优化的方向（如支持多级目
+录、提高空闲块查找效率等）。
+4.5思考题
+1.对比顺序结构和链接结构的优缺点，在什么场景下更适合使用链接结构？
+2.若采用位示图法管理存储空间，如何设计位示图的初始化、分配和回收逻辑？与空闲块链法相比，位示图
+法在什么情况下效率更高？
+3.多级目录结构如何实现？如何解决不同目录下的文件名重名问题？
+4.文件存取权限控制可通过在目录项中添加权限字段实现，如何设计权限检查逻辑（如读、写、执行权限）？
+29

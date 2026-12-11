@@ -1,0 +1,17 @@
+# 基本流程:创建、打开、写、关闭、再打开读、列表、删除
+create a.txt seq
+create b.txt link
+ls
+
+open a.txt w
+write 0 hello world
+close 0
+
+open a.txt r
+read 0 11
+close 0
+
+ls
+
+delete a.txt
+ls

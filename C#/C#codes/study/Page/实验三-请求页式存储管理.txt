@@ -1,0 +1,517 @@
+实验三 请求页式存储管理
+============================================================
+来源：操作系统2实验指导书.pdf（PDF 第 14–25 页）
+指导教师：何冰　上海大学计算机工程与科学学院　版本 202511
+============================================================
+
+【PDF 第 14 页】
+实验三请求页式存储管理
+3.1实验目的
+1.深入理解请求页式存储管理的核心原理，明确页面、页框、地址映射、缺页中断等关键概念及其在内存管
+理中的作用。
+2.熟练掌握四种经典的页面置换算法：先进先出（FIFO）、最近最少使用（LRU）、时钟（Clock）以及最佳置
+换（OPT）的实现逻辑与执行流程。
+3.通过编程实现四种页面置换算法，能够独立完成页面访问序列的模拟、缺页中断的统计，并对比分析不同
+算法的缺页率，深刻体会各算法的性能差异及适用场景。
+4.培养问题分析与编程实践能力，提升对内存管理优化思想的理解，为后续学习操作系统其他资源管理机制
+奠定基础。
+3.2实验原理
+3.2.1请求页式存储管理核心概念
+请求页式存储管理是一种“按需分配”内存的管理方式，其核心思想是将进程的逻辑地址空间划分为若干大
+小相等的“页面”，同时将物理内存划分为与页面大小相同的“页框”。进程运行时，仅将当前所需的页面装入物
+理页框，其余页面暂存于外存。当进程访问的页面不在物理内存中时，会触发“缺页中断”，此时操作系统需调
+用页面置换算法，从内存中淘汰一个或多个页面，将所需页面从外存调入内存。
+关键指标：缺页率=缺页中断次数/总页面访问次数× 100%，缺页率是衡量页面置换算法性能的核心指标，
+缺页率越低，算法性能通常越优。
+3.2.2四种页面置换算法原理
+3.2.2.1先进先出算法（FIFO）
+FIFO（First-In-First-Out）是最简单的页面置换算法，其核心原则是“先进入内存的页面先被淘汰”。该算法
+将进入内存的页面按先后顺序组织成一个队列，当发生缺页时，直接淘汰队列头部（即最早进入内存）的页面，
+再将新页面加入队列尾部。
+特点：实现简单，仅需记录页面进入内存的顺序，但未考虑页面的访问频率和近期访问情况，可能出现“Belady
+异常”（即分配的物理页框数越多，缺页率反而越高）。
+3.2.2.2最近最少使用算法（LRU）
+LRU（Least Recently Used）的核心原则是“淘汰近期最少被访问的页面”。该算法认为，近期被频繁访问的
+页面，在未来仍有较高的访问概率；而长时间未被访问的页面，未来被访问的概率较低。为实现该算法，需记录
+每个页面最近一次的访问时间，当发生缺页时，筛选出最近访问时间最早的页面并淘汰。
+特点：符合程序运行的“局部性原理”，性能优于FIFO，不会出现Belady异常，但需要额外的硬件或软件支
+持来记录页面访问时间，实现成本较高。
+3.2.2.3时钟算法（Clock）
+Clock算法是LRU算法的近似实现，旨在降低LRU的实现复杂度。其核心思想是为每个物理页框设置一个
+“访问位”，用于标记该页面在最近一个时钟周期内是否被访问过（1表示被访问，0表示未被访问）。算法将所有
+
+【PDF 第 15 页】
+3.3实验环境
+物理页框组织成一个环形队列，设置一个“指针”指向队列中的某个页框。
+执行流程：当发生缺页时，从指针当前指向的页框开始检查访问位。若访问位为1，则将其置为0并移动指
+针；若访问位为0，则直接淘汰该页框，将新页面装入，并将指针指向新页框的下一个位置。
+特点：性能接近LRU，且实现简单，仅需维护访问位和环形队列，是实际操作系统中常用的页面置换算法
+之一。
+3.2.2.4最佳置换算法（OPT）
+OPT（Optimal Replacement）的核心原则是“淘汰未来最长时间内不会被访问的页面”。该算法需要预知整个
+页面访问序列，当发生缺页时，分析后续所有页面访问情况，筛选出未来最晚被访问或永不被访问的页面并淘
+汰。
+特点：理论上的最优算法，能够实现最低的缺页率，但由于需要预知未来的页面访问序列，在实际系统中无
+法实现，通常作为衡量其他算法性能的“基准”。
+3.3实验环境
+1.硬件：CPU主频≥2.0GHz，内存≥4GB，硬盘≥50GB剩余空间。
+2.软件：操作系统为Windows 10/11、macOS 10.15及以上或Linux（Ubuntu 20.04及以上）；编程环境为Python
+3.7及以上（推荐使用PyCharm、VS Code等IDE），或C/C++（推荐使用Dev-C++、Code::Blocks等）。
+3.工具：文本编辑器（用于编写代码）、终端/命令提示符（用于运行程序）、Excel或Origin（用于数据统计
+与绘图）。
+3.4实验内容与步骤
+3.4.1实验任务
+编写程序模拟实现FIFO、LRU、Clock、OPT四种页面置换算法，输入页面访问序列和物理页框数，输出每
+种算法的缺页中断次数和缺页率，并对比分析四种算法的性能。
+3.4.2输入与输出定义
+3.4.2.1输入
+页面访问序列：由若干整数组成，每个整数表示一个页面号（如“7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1”），序
+列长度可自定义。
+物理页框数：正整数（如3、4、5等），用于指定内存中可容纳的页面数量。
+3.4.2.2输出
+每种算法的页面置换过程：逐次显示页面访问时内存中的页面状态（如“访问页面7：内存[7]，缺页”）。
+每种算法的统计结果：缺页中断次数、总页面访问次数、缺页率。
+四种算法的性能对比表：清晰展示不同算法在相同输入下的缺页率。
+11
+
+【PDF 第 16 页】
+3.4实验内容与步骤
+3.4.3算法实现步骤
+3.4.3.1通用准备工作
+1.读取输入：编写函数接收页面访问序列（可通过键盘输入或文件读取）和物理页框数，将页面访问序列转
+换为列表格式。
+2.结果初始化：为每种算法初始化内存状态列表（用于记录当前内存中的页面）、缺页次数计数器（初始值
+为0）。
+3.4.3.2FIFO算法实现
+1.初始化队列：使用列表模拟队列，用于记录页面进入内存的顺序。
+2.遍历页面访问序列：若当前页面已在内存中：直接输出当前内存状态，不更新缺页次数。
+3.若当前页面不在内存中：若内存未满（队列长度＜物理页框数）：将页面加入队列尾部，更新内存状态，缺
+页次数+1。
+4.若内存已满：删除队列头部页面（最早进入的页面），将新页面加入队列尾部，更新内存状态，缺页次数
++1。
+5.计算缺页率：缺页率=缺页次数/序列长度× 100%，保留两位小数。
+3.4.3.3LRU算法实现
+1.初始化内存列表：用于记录当前内存中的页面，列表顺序反映页面的近期访问情况（最新访问的页面放在
+列表尾部）。
+2.遍历页面访问序列：若当前页面已在内存中：将该页面从原位置删除并移至列表尾部（更新为最近访问），
+输出内存状态，不更新缺页次数。
+3.若当前页面不在内存中：若内存未满：将页面加入列表尾部，缺页次数+1。
+4.若内存已满：删除列表头部页面（最早未被访问的页面），将新页面加入列表尾部，缺页次数+1。
+5.计算缺页率：同FIFO算法。
+3.4.3.4Clock算法实现
+1.初始化数据结构：内存列表：存储当前内存中的页面，格式为[(页面号,访问位), …]。
+2.指针：初始值为0，指向环形队列中的当前检查位置。
+3.遍历页面访问序列：若当前页面已在内存中：找到该页面的位置，将其访问位设为1，输出内存状态，不
+更新缺页次数。
+4.若当前页面不在内存中：若内存未满：将页面以(页面号, 1)的形式加入内存列表，缺页次数+1。
+5.若内存已满：进入循环检查：若指针指向的页面访问位为1：将其置为0，指针顺时针移动1位（(指针+1)
+%物理页框数）。
+6.若指针指向的页面访问位为0：淘汰该页面，将新页面以(页面号, 1)的形式替换到该位置，指针顺时针移
+动1位，缺页次数+1，退出循环。
+7.计算缺页率：同FIFO算法。
+3.4.3.5OPT算法实现
+1.初始化内存列表：用于记录当前内存中的页面。
+2.遍历页面访问序列（索引为i，当前页面为page）：若当前页面已在内存中：输出内存状态，不更新缺页次
+数。
+3.若当前页面不在内存中：若内存未满：将页面加入内存列表，缺页次数+1。
+12
+
+【PDF 第 17 页】
+3.5实验示例
+4.若内存已满：分析后续访问：遍历内存中的每个页面，查找其在后续访问序列（i+1之后）中第一次出现
+的索引，若未出现则记为无穷大。
+5.筛选淘汰页面：找到后续出现索引最大（即未来最长时间不被访问）的页面，将其从内存中删除。
+6.装入新页面：将当前页面加入内存列表，缺页次数+1。
+7.计算缺页率：同FIFO算法。
+3.4.3.6结果输出与对比
+1.单独输出每种算法的置换过程和统计结果，确保过程清晰可追溯。
+2.构建对比表：将四种算法的物理页框数、总访问次数、缺页次数、缺页率整理为表格形式输出。
+3.（可选）可视化分析：使用matplotlib库绘制不同物理页框数下，四种算法的缺页率变化曲线，直观展示性
+能差异。
+3.5实验示例
+3.5.1输入参数
+页面访问序列：7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1
+物理页框数：3
+3.5.2输出结果（节选）
+3.5.2.1FIFO算法
+置换过程：访问7（缺页，内存[7]）→访问0（缺页，内存[7,0]）→访问1（缺页，内存[7,0,1]）→访问2
+（缺页，淘汰7，内存[0,1,2]）→ …
+统计结果：缺页次数12，总访问次数20，缺页率60.00%
+3.5.2.2LRU算法
+置换过程：访问7（缺页，内存[7]）→访问0（缺页，内存[7,0]）→访问1（缺页，内存[7,0,1]）→访问2
+（缺页，淘汰7，内存[0,1,2]）→访问0（存在，内存[1,2,0]）→ …
+统计结果：缺页次数10，总访问次数20，缺页率50.00%
+3.5.2.3Clock算法
+置换过程：访问7（缺页，内存[(7,1)]）→访问0（缺页，内存[(7,1),(0,1)]）→访问1（缺页，内存[(7,1),(0,1),(1,1)]）
+→访问2（缺页，检查7（置0）→检查0（置0）→检查1（置0）→检查7（淘汰，内存[(2,1),(0,0),(1,0)]）→ …
+统计结果：缺页次数11，总访问次数20，缺页率55.00%
+3.5.2.4OPT算法
+置换过程：访问7（缺页，内存[7]）→访问0（缺页，内存[7,0]）→访问1（缺页，内存[7,0,1]）→访问2
+（缺页，淘汰7，内存[0,1,2]）→访问0（存在）→访问3（缺页，淘汰1，内存[0,2,3]）→ …
+统计结果：缺页次数7，总访问次数20，缺页率35.00%
+13
+
+【PDF 第 18 页】
+3.6实验思考与拓展
+3.5.2.5性能对比表
+算法 物理页框数 总访问次数 缺页次数 缺页率
+FIFO 3201260.00%
+LRU 3201050.00%
+Clock 3201155.00%
+OPT 320735.00%
+3.6实验思考与拓展
+3.6.1基础思考
+1.对比FIFO和LRU算法的性能差异，分析LRU性能更优的原因，结合程序运行的局部性原理进行解释。
+2.Clock算法作为LRU的近似实现，其性能与LRU存在差异的核心原因是什么？如何通过优化Clock算法
+（如增加“修改位”）提升性能？
+3.为什么OPT算法是理论最优的？实际系统中无法使用OPT的根本限制是什么？
+4.改变物理页框数（如从3增加到4），四种算法的缺页率会发生怎样的变化？FIFO算法的Belady异常是否
+会出现？请设计实验验证。
+3.6.2拓展任务
+1.优化算法实现：为LRU算法添加时间戳机制，精确记录页面访问时间，替代列表顺序维护的方式，对比两
+种实现方式的效率。
+2.增加算法类型：实现改进型Clock算法（同时考虑访问位和修改位），分析其与基础Clock算法的性能差异。
+3.可视化工具开发：基于实验结果，开发一个交互式界面，支持输入自定义页面序列和页框数，实时显示置
+换过程并生成性能对比图表。
+3.7实验注意事项
+1.编程规范：代码需添加清晰的注释，包括函数功能、关键变量含义、算法执行步骤，确保代码可读性。
+2.边界测试：需测试特殊输入场景，如物理页框数为1、页面访问序列中所有页面相同、页面访问序列长度
+为0等，确保程序鲁棒性。
+3.结果验证：手动计算小规模页面序列（如页面序列[1,2,3,4,1,2,5,1,2,3,4,5]，页框数3）的四种算法结果，与
+程序输出对比，验证程序正确性。
+4.性能分析：当页面访问序列长度较大（如10000以上）时，分析四种算法的执行效率，思考不同算法的时
+间复杂度差异。
+3.8实验报告要求
+1.实验概述：简要说明实验目的、核心内容及实验意义。
+2.原理分析：详细阐述四种页面置换算法的核心原理、执行流程及优缺点。
+3.代码实现：附上完整的代码，关键部分需添加注释，并说明代码的结构设计（如函数划分、数据结构选择）。
+4.C++参考代码：提供四种页面置换算法的完整C++实现代码，包含输入处理、算法核心逻辑、结果输出等
+模块，代码需添加详细注释以辅助理解。在参考代码基础上完成拓展任务。
+14
+
+【PDF 第 19 页】
+3.9 C++参考代码实现
+5.实验结果：记录不同输入参数（页面序列、页框数）下的实验结果，包括置换过程、统计数据及性能对比
+表，可附上可视化图表。
+6.思考与讨论：回答实验思考中的问题，分析实验中遇到的问题及解决方法，提出算法优化的思路或实验改
+进方向。
+3.9C++参考代码实现
+以下代码实现了FIFO、LRU、Clock、OPT四种页面置换算法，采用控制台输入输出，支持自定义页面访问
+序列和物理页框数，输出每种算法的置换过程及统计结果。
+代码3.1:C++参考代码
+1#include<iostream>
+2#include<vector>
+3#include<queue>
+4#include<list>
+5#include<climits>
+6#include<iomanip>
+7usingnamespacestd;
+8
+9//Utilityfunction:checkifpageisinmemory
+10boolisInMemory(constvector<int>& memory,intpage) {
+11for(intp : memory) {
+12if(p == page)returntrue;
+13}
+14returnfalse;
+15}
+16
+17//Utilityfunction:findtheindexofpageinmemory
+18intfindIndex(constvector<int>& memory,intpage) {
+19for(inti = 0; i < memory.size(); ++i) {
+20if(memory[i] == page)returni;
+21}
+22return-1;
+23}
+24
+25//1.FIFOAlgorithmImplementation
+26voidFIFO(constvector<int>& pageSeq,intframeNum) {
+27cout <<"\n=====FIFOPageReplacementAlgorithm====="<< endl;
+28vector<int> memory;//Simulatememoryframes
+29queue<int> fifoQueue;//Recordpageentryorder
+30intpageFault = 0;//Pagefaultcount
+31inttotal = pageSeq.size();//Totalaccesscount
+32
+33for(intpage : pageSeq) {
+34cout <<"Accesspage"<< page <<":";
+35if(isInMemory(memory, page)) {
+36//Pageisalreadyinmemory
+37cout <<"Memory[";
+15
+
+【PDF 第 20 页】
+3.9 C++参考代码实现
+38for(inti = 0; i < memory.size(); ++i) {
+39if(i > 0) cout <<",";
+40cout << memory[i];
+41}
+42cout <<"],Nopagefault"<< endl;
+43}else{
+44//Pagenotinmemory,pagefaultoccurs
+45pageFault++;
+46if(memory.size() < frameNum) {
+47//Memorynotfull,loaddirectly
+48memory.push_back(page);
+49fifoQueue.push(page);
+50}else{
+51//Memoryfull,replaceFIFOpage
+52intlostPage = fifoQueue.front();
+53fifoQueue.pop();
+54intlostIndex = findIndex(memory, lostPage);
+55memory[lostIndex] = page;
+56fifoQueue.push(page);
+57}
+58//Outputcurrentmemorystate
+59cout <<"Memory[";
+60for(inti = 0; i < memory.size(); ++i) {
+61if(i > 0) cout <<",";
+62cout << memory[i];
+63}
+64cout <<"],Pagefault"<< endl;
+65}
+66}
+67
+68//Outputstatistics
+69doublefaultRate = (double)pageFault / total * 100;
+70cout <<"FIFOAlgorithmStatistics:Totalaccesses="<< total
+71<<",Pagefaults="<< pageFault
+72<<",Faultrate="<< fixed << setprecision(2) << faultRate <<"%"<< endl;
+73}
+74
+75//2.LRUAlgorithmImplementation
+76voidLRU(constvector<int>& pageSeq,intframeNum) {
+77cout <<"\n=====LRUPageReplacementAlgorithm====="<< endl;
+78list<int> memory;//Uselisttosimulatememory,tailismostrecentlyused
+79intpageFault = 0;
+80inttotal = pageSeq.size();
+81
+82for(intpage : pageSeq) {
+83cout <<"Accesspage"<< page <<":";
+84autoit = find(memory.begin(), memory.end(), page);
+85if(it != memory.end()) {
+86//Pageisinmemory,movetotailasmostrecentlyused
+16
+
+【PDF 第 21 页】
+3.9 C++参考代码实现
+87memory.erase(it);
+88memory.push_back(page);
+89cout <<"Memory[";
+90for(autoit2 = memory.begin(); it2 != memory.end(); ++it2) {
+91if(it2 != memory.begin()) cout <<",";
+92cout << *it2;
+93}
+94cout <<"],Nopagefault"<< endl;
+95}else{
+96//Pagefaultoccurs
+97pageFault++;
+98if(memory.size() < frameNum) {
+99//Memorynotfull,addtotail
+100memory.push_back(page);
+101}else{
+102//Memoryfull,removehead(leastrecentlyused)
+103memory.pop_front();
+104memory.push_back(page);
+105}
+106//Outputmemorystate
+107cout <<"Memory[";
+108for(autoit2 = memory.begin(); it2 != memory.end(); ++it2) {
+109if(it2 != memory.begin()) cout <<",";
+110cout << *it2;
+111}
+112cout <<"],Pagefault"<< endl;
+113}
+114}
+115
+116//Statistics
+117doublefaultRate = (double)pageFault / total * 100;
+118cout <<"LRUAlgorithmStatistics:Totalaccesses="<< total
+119<<",Pagefaults="<< pageFault
+120<<",Faultrate="<< fixed << setprecision(2) << faultRate <<"%"<< endl;
+121}
+122
+123//3.ClockAlgorithmImplementation
+124voidClock(constvector<int>& pageSeq,intframeNum) {
+125cout <<"\n=====ClockPageReplacementAlgorithm====="<< endl;
+126//Memorystructure:eachelementis{pagenumber,referencebit}
+127vector<pair<int,int>> memory;
+128intpointer = 0;//Clockpointer
+129intpageFault = 0;
+130inttotal = pageSeq.size();
+131
+132for(intpage : pageSeq) {
+133cout <<"Accesspage"<< page <<":";
+134boolfound =false;
+135//Checkifpageisinmemory
+17
+
+【PDF 第 22 页】
+3.9 C++参考代码实现
+136for(auto& p : memory) {
+137if(p.first == page) {
+138p.second = 1;//Setreferencebitto1
+139found =true;
+140break;
+141}
+142}
+143if(found) {
+144//Outputmemorystate
+145cout <<"Memory[";
+146for(inti = 0; i < memory.size(); ++i) {
+147if(i > 0) cout <<",";
+148cout << memory[i].first <<"("<< memory[i].second <<")";
+149}
+150cout <<"],Nopagefault"<< endl;
+151continue;
+152}
+153//Pagefaultoccurs
+154pageFault++;
+155if(memory.size() < frameNum) {
+156//Memorynotfull,loadpageandsetreferencebitto1
+157memory.push_back({page, 1});
+158}else{
+159//Memoryfull,circularlycheckreferencebits
+160while(true) {
+161if(memory[pointer].second == 0) {
+162//Replacepagepointedbypointer
+163memory[pointer] = {page, 1};
+164pointer = (pointer + 1) % frameNum;//Movepointer
+165break;
+166}else{
+167//Setreferencebitto0andmovepointer
+168memory[pointer].second = 0;
+169pointer = (pointer + 1) % frameNum;
+170}
+171}
+172}
+173//Outputmemorystate
+174cout <<"Memory[";
+175for(inti = 0; i < memory.size(); ++i) {
+176if(i > 0) cout <<",";
+177cout << memory[i].first <<"("<< memory[i].second <<")";
+178}
+179cout <<"],Pagefault"<< endl;
+180}
+181
+182//Statistics
+183doublefaultRate = (double)pageFault / total * 100;
+184cout <<"ClockAlgorithmStatistics:Totalaccesses="<< total
+18
+
+【PDF 第 23 页】
+3.9 C++参考代码实现
+185<<",Pagefaults="<< pageFault
+186<<",Faultrate="<< fixed << setprecision(2) << faultRate <<"%"<< endl;
+187}
+188
+189//4.OPTAlgorithmImplementation
+190voidOPT(constvector<int>& pageSeq,intframeNum) {
+191cout <<"\n=====OPTPageReplacementAlgorithm====="<< endl;
+192vector<int> memory;
+193intpageFault = 0;
+194inttotal = pageSeq.size();
+195
+196for(inti = 0; i < total; ++i) {
+197intpage = pageSeq[i];
+198cout <<"Accesspage"<< page <<":";
+199if(isInMemory(memory, page)) {
+200//Pageisinmemory
+201cout <<"Memory[";
+202for(intj = 0; j < memory.size(); ++j) {
+203if(j > 0) cout <<",";
+204cout << memory[j];
+205}
+206cout <<"],Nopagefault"<< endl;
+207continue;
+208}
+209//Pagefaultoccurs
+210pageFault++;
+211if(memory.size() < frameNum) {
+212//Memorynotfull,loaddirectly
+213memory.push_back(page);
+214}else{
+215//Memoryfull,findpagethatwillnotbeusedforlongesttime
+216intfarthestIndex = -1;
+217intreplaceIndex = 0;
+218for(intj = 0; j < memory.size(); ++j) {
+219intcurrentPage = memory[j];
+220intnextUse = INT_MAX;
+221//Findthenextaccesspositionofthispage
+222for(intk = i + 1; k < total; ++k) {
+223if(pageSeq[k] == currentPage) {
+224nextUse = k;
+225break;
+226}
+227}
+228//Recordthefarthestusedpageindex
+229if(nextUse > farthestIndex) {
+230farthestIndex = nextUse;
+231replaceIndex = j;
+232}
+233}
+19
+
+【PDF 第 24 页】
+3.9 C++参考代码实现
+234//Replacethepagethatwillnotbeusedforlongesttime
+235memory[replaceIndex] = page;
+236}
+237//Outputmemorystate
+238cout <<"Memory[";
+239for(intj = 0; j < memory.size(); ++j) {
+240if(j > 0) cout <<",";
+241cout << memory[j];
+242}
+243cout <<"],Pagefault"<< endl;
+244}
+245
+246//Statistics
+247doublefaultRate = (double)pageFault / total * 100;
+248cout <<"OPTAlgorithmStatistics:Totalaccesses="<< total
+249<<",Pagefaults="<< pageFault
+250<<",Faultrate="<< fixed << setprecision(2) << faultRate <<"%"<< endl;
+251}
+252
+253//Mainfunction:processinputandcallalgorithms
+254intmain() {
+255vector<int> pageSeq;
+256intframeNum, n;
+257
+258//Inputpageaccesssequence
+259cout <<"Enterthelengthofpageaccesssequence:";
+260cin >> n;
+261cout <<"Enterpageaccesssequence(spaceseparated):";
+262for(inti = 0; i < n; ++i) {
+263intpage;
+264cin >> page;
+265pageSeq.push_back(page);
+266}
+267
+268//Inputphysicalframenumber
+269cout <<"Enterthenumberofphysicalframes:";
+270cin >> frameNum;
+271
+272//Callalgorithms
+273FIFO(pageSeq, frameNum);
+274LRU(pageSeq, frameNum);
+275Clock(pageSeq, frameNum);
+276OPT(pageSeq, frameNum);
+277
+278return0;
+279}
+20
+
+【PDF 第 25 页】
+3.9 C++参考代码实现
+3.9.1代码说明
+1.工具函数：isInMemory判断页面是否在内存中，findIndex查找页面在内存中的位置，减少代码冗余。
+2.FIFO算法：用queue维护页面进入顺序，缺页时淘汰队列头部元素，新页面加入尾部。
+3.LRU算法：用list模拟内存，页面访问时移至尾部，缺页时淘汰头部元素，符合“最近最少使用”原则。
+4.Clock算法：用vector<pair<int, int>>存储页面号和访问位，通过指针循环检查访问位，实现近似LRU。
+5.OPT算法：通过遍历后续访问序列，找到未来最久不访问的页面进行淘汰，实现理论最优性能。
+6.主函数：处理用户输入，调用四种算法并输出结果，输入格式简单，适配实验示例中的测试用例。
+3.9.2运行说明
+1.编译环境：支持C++11及以上标准的编译器（如GCC、Clang、Visual Studio）。
+2.编译命令：GCC环境下执行g++ paging_algorithm.cpp -o paging_algorithm -std=c++11。
+3.运行测试：输入实验示例中的参数（序列长度20，序列7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1，页框数3），可
+得到与示例一致的结果。
+21

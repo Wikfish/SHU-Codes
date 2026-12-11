@@ -1,0 +1,2 @@
+PAGES:
+FRAMES: 3

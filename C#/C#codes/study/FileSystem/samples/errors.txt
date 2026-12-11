@@ -1,0 +1,37 @@
+# 各种出错的情况,每一步都应该被拒绝并给出原因
+ls
+
+# 文件不存在
+delete nope.txt
+open nope.txt r
+
+# 重名
+create a.txt seq
+create a.txt seq
+
+# 已经打开过
+open a.txt r
+open a.txt r
+
+# 句柄无效
+close 99
+read 99 10
+write 99 hello
+
+# 先关掉,不然下面测权限会被"已打开"抢先拦掉
+close 0
+
+# 权限不够:先改成只读,再尝试写方式打开
+chmod a.txt r
+open a.txt w
+# 恢复读写权限
+chmod a.txt rw
+
+# 打开着的文件不能删
+open a.txt r
+delete a.txt
+close 0
+
+# 关掉之后才能删
+delete a.txt
+ls

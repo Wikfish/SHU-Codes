@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- 关掉隐式 using:每个 using 都显式写出来,便于看清每段代码依赖什么 -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PrimeSieve</RootNamespace>
+    <AssemblyName>PrimeSieve</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 把 internal 成员开放给测试程序集,这样不必为了测试把 Primes 改成 public -->
+    <InternalsVisibleTo Include="PrimeSieve.Tests" />
+  </ItemGroup>
+
+</Project>

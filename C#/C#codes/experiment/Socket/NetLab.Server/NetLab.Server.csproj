@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 实验二 · TCP 版 —— 服务器（重复服务器模型，控制台程序） -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>NetLab.Server</RootNamespace>
+    <AssemblyName>NetLab.Server</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NetLab.Shared\NetLab.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

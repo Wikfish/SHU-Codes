@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>FileSystemSim</RootNamespace>
+    <AssemblyName>FileSystemSim</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- submit 是交付用的另一份副本,不参与本项目编译 -->
+    <Compile Remove="submit\**" />
+    <None Remove="submit\**" />
+  </ItemGroup>
+
+</Project>

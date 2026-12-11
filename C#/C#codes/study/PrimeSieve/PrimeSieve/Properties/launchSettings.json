@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "PrimeSieve": {
+      "commandName": "Project",
+      "commandLineArgs": "100000000"
+    }
+  }
+}

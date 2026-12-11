@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- 关掉隐式 using,每个 using 都显式写出来 -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ProcessScheduling</RootNamespace>
+    <AssemblyName>ProcessScheduling</AssemblyName>
+  </PropertyGroup>
+
+</Project>

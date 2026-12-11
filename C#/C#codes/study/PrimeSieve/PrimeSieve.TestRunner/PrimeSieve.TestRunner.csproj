@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PrimeSieve.TestRunner</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 只引用被测主项目(普通项目);测试程序集在运行期按路径加载 -->
+    <ProjectReference Include="..\PrimeSieve\PrimeSieve.csproj" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.1.1" />
+  </ItemGroup>
+</Project>

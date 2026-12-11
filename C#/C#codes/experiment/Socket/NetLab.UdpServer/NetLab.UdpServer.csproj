@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 实验二 · UDP 版 —— 服务器（无连接，一个循环服务所有客户端） -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>NetLab.UdpServer</RootNamespace>
+    <AssemblyName>NetLab.UdpServer</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NetLab.Shared\NetLab.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

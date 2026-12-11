@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    实验二 · TCP 版 —— 公共库
+    服务器和客户端都要用到「协议常量」和「按帧读写的工具」，
+    放在同一个项目里可以保证两边用同一份定义，不会出现一边改了另一边没改的情况。
+    第二版做 UDP 时，本项目的 Auth / TextUtil 可以直接复用。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>NetLab.Shared</RootNamespace>
+  </PropertyGroup>
+
+</Project>
