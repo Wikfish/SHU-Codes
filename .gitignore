@@ -43,3 +43,33 @@
 # Custom
 dsh-acl-recovery/
 C#/others/
+
+# Visual Studio 本机状态（打开工程会重新生成）
+.vs/
+*.ipch
+*.suo
+*.sdf
+*.VC.db
+*.VC.opendb
+*.vsidx
+*.vspscc
+*.user
+*.tlog
+*.idb
+*.recipe
+*.lastbuildstate
+
+# .NET 构建输出与 NuGet 缓存
+bin/
+obj/
+.nuget-packages/
+*.nupkg
+*.snupkg
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.idea/
