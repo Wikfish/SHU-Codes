@@ -78,3 +78,6 @@ __pycache__/
 .venv/
 venv/
 .idea/
+
+# 数据导出（Unity 图集转储，项目未引用）
+Python code/PythonProject1/resorce.json
